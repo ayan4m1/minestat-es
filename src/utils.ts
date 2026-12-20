@@ -1,5 +1,3 @@
-import { hrtime } from 'process';
-
 import { QueryProtocol } from './protocol';
 import { LegacyQueryProtocol } from './legacyProtocol';
 import { ModernQueryProtocol } from './modernProtocol';
@@ -9,11 +7,8 @@ import { connect } from 'net';
 export const prefixWith = (base: string, prefix: string): string =>
   `${base.startsWith(prefix) ? '' : prefix}${base}`;
 
-export const getPingMs = (startTime: [number, number]): number => {
-  const pingTime = hrtime(startTime);
-
-  return pingTime[0] * 1e3 + pingTime[1] / 1e6;
-};
+export const getPingMs = (startTime: number): number =>
+  performance.now() - startTime;
 
 export const getResolver = (
   address: string,

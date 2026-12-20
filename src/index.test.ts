@@ -55,11 +55,9 @@ const createMockSocket = (
 };
 
 const mockTimer = () => {
-  jest
-    .spyOn(process, 'hrtime')
-    .mockImplementation((previous?: [number, number]) => {
-      return [(previous?.[0] ?? -1) + 1, 0];
-    });
+  let now = 0;
+
+  jest.spyOn(performance, 'now').mockImplementation(() => (now += 1000));
 };
 
 // Create mock functions for the node modules we depend on
