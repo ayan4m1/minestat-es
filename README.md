@@ -23,7 +23,15 @@ Get the status of any Minecraft server from JavaScript.
 
 ## browser environment
 
-You can use this library within the browser if you configure your bundler to supply polyfills for [net](https://www.npmjs.com/package/net-browserify) and [process.hrtime()](https://github.com/kumavis/browser-process-hrtime). Then, use `import { fetchServerInfo } from 'minestat-es/browser';` to import the browser-friendly version of the function. Please note that you must supply `address` and `port`, the SRV record lookup (passing `hostname` as an option) will not work because the DNS functionality is not available in the browser.
+Browsers cannot open raw TCP sockets, so querying a Minecraft server from a web page always requires a **WebSocket-to-TCP proxy** that you host yourself (for example, the server component of [net-browserify](https://www.npmjs.com/package/net-browserify)). The library cannot be loaded directly from a CDN.
+
+To use it in the browser:
+
+1. Run a WebSocket-to-TCP proxy that your page can reach.
+2. Configure your bundler to supply polyfills for the [`net`](https://www.npmjs.com/package/net-browserify) module (pointed at your proxy) and the [`Buffer`](https://www.npmjs.com/package/buffer) global.
+3. Import the browser entry point: `import { fetchServerInfo } from 'minestat-es/browser';`
+
+You must supply `address` and `port`. SRV record lookups (the `hostname` option) need DNS, which browsers don't provide, so the browser entry point throws if `hostname` is passed.
 
 ## usage
 

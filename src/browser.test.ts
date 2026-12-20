@@ -47,11 +47,9 @@ const createMockSocket = (
 };
 
 const mockTimer = () => {
-  jest
-    .spyOn(process, 'hrtime')
-    .mockImplementation((previous?: [number, number]) => {
-      return [(previous?.[0] ?? -1) + 1, 0];
-    });
+  let now = 0;
+
+  jest.spyOn(performance, 'now').mockImplementation(() => (now += 1000));
 };
 
 // Create mock functions for the node modules we depend on
@@ -64,13 +62,13 @@ describe('minestat-es for web', () => {
 
   describe('exports', () => {
     it('exports fetchServerInfo', async () => {
-      const module = await import('./index');
+      const module = await import('./browser');
 
       expect(module.fetchServerInfo).toBeTruthy();
     });
 
     it('exports QueryProtocols', async () => {
-      const module = await import('./index');
+      const module = await import('./browser');
 
       expect(module.QueryProtocols).toBeTruthy();
     });
@@ -220,6 +218,110 @@ describe('minestat-es for web', () => {
 
       expect(online).toBeFalsy();
       expect(error).toEqual(expectedError);
+    });
+    it('rejects when hostname is supplied', async () => {
+      await expect(
+        fetchServerInfo({
+          hostname: 'example.com'
+        } as unknown as Parameters<typeof fetchServerInfo>[0])
+      ).rejects.toThrow(/not supported in the browser/);
+      expect(connectMock).not.toHaveBeenCalled();
+    });
+    it.each([
+      [{ port }],
+      [{ address }],
+      [{ host: address, port }],
+      [undefined]
+    ])('rejects when address or port is missing (%p)', async (options) => {
+      await expect(
+        fetchServerInfo(
+          options as unknown as Parameters<typeof fetchServerInfo>[0]
+        )
+      ).rejects.toThrow(/address and port/);
+      expect(connectMock).not.toHaveBeenCalled();
+    });
+    it('parses modern response split across chunks', async () => {
+      const packet = padData(readFileSync('./test/valid.json'));
+      const socket = createMockSocket(
+        jest.fn((eventName: string, callback: CallableFunction) => {
+          if (eventName !== 'data') {
+            return;
+          }
+
+          callback(packet.subarray(0, 1));
+          callback(packet.subarray(1, 100));
+          callback(packet.subarray(100));
+        })
+      );
+
+      connectMock.mockImplementationOnce(() => socket);
+
+      const { online, error } = await fetchServerInfo({
+        address,
+        port,
+        protocol: QueryProtocols.Modern
+      });
+
+      expect(online).toBeTruthy();
+      expect(error).toBeFalsy();
+      expect(socket.end).toHaveBeenCalledTimes(1);
+    });
+    it('reports partial modern response when server hangs up', async () => {
+      const packet = padData(readFileSync('./test/valid.json'));
+      const socket = createMockSocket(
+        jest.fn((eventName: string, callback: CallableFunction) => {
+          if (eventName === 'data') {
+            callback(packet.subarray(0, 100));
+          } else if (eventName === 'end') {
+            setImmediate(() => callback());
+          }
+        })
+      );
+
+      connectMock.mockImplementationOnce(() => socket);
+
+      const { online, error } = await fetchServerInfo({
+        address,
+        port,
+        protocol: QueryProtocols.Modern
+      });
+
+      expect(online).toBeFalsy();
+      expect(error).toBeTruthy();
+    });
+    it('ignores hang up after modern response when pinging', async () => {
+      mockTimer();
+
+      let dataListener: CallableFunction = () => {};
+      let endListener: CallableFunction = () => {};
+
+      const socket = createMockSocket(
+        jest.fn((eventName: string, callback: CallableFunction) => {
+          if (eventName === 'end') {
+            endListener = callback;
+          } else if (eventName === 'data') {
+            dataListener = callback;
+            callback(padData(readFileSync('./test/valid.json')));
+          }
+        }),
+        jest.fn(() => {
+          endListener();
+          dataListener(Buffer.alloc(0));
+        })
+      );
+
+      connectMock.mockImplementationOnce(() => socket);
+
+      const { online, error, pingMs } = await fetchServerInfo({
+        address,
+        port,
+        protocol: QueryProtocols.Modern,
+        ping: true
+      });
+
+      expect(online).toBeTruthy();
+      expect(error).toBeFalsy();
+      expect(pingMs).toBeGreaterThan(0);
     });
     it('obtains ping with legacy protocol', async () => {
       mockTimer();
