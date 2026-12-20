@@ -6,16 +6,15 @@ import { AddressOpts, HostnameOpts, QueryProtocols, ServerInfo } from './types';
 /**
  * Open a TCP socket to query Minecraft server status.
  *
- * @param address An FQDN or IP address.
- * @param port A TCP port number.
- * @param timeout Connection timeout in milliseconds.
+ * @param options Either a hostname (resolved via SRV lookup) or an address
+ * and port, plus query options.
  * @returns Server information.
  */
 export async function fetchServerInfo(
   options: HostnameOpts | AddressOpts
 ): Promise<ServerInfo> {
-  let address: string = null,
-    port: number = null;
+  let address: string | null = null,
+    port: number | null = null;
 
   // obtain address/port from DNS if required
   if ('hostname' in options) {

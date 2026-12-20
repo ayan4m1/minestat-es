@@ -18,15 +18,21 @@ export enum ChatColor {
 }
 
 export type Description = {
-  text: string;
+  text?: string;
   bold?: boolean; // l
   italic?: boolean; // o
   underlined?: boolean; // n
   strikethrough?: boolean; // m
   obfuscated?: boolean; // k
   color?: ChatColor;
-  extra?: Description[];
+  extra?: TextComponent[];
 };
+
+/**
+ * A chat text component: a plain string, a component object, or a list of
+ * components rendered one after another.
+ */
+export type TextComponent = string | Description | TextComponent[];
 
 export type PlayerInfo = {
   online: number;
@@ -82,7 +88,7 @@ export type ServerInfo = {
  * The modern protocol response's JSON schema
  */
 export type ModernServerResponse = {
-  description: Description;
+  description: TextComponent;
   favicon?: string;
   players: PlayerInfo;
   version: {

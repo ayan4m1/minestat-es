@@ -1,22 +1,27 @@
 import { QueryProtocol } from './protocol';
-import { createPacket, encode, encodingLength } from './packetUtils';
-import { Description, ModernServerResponse, ServerInfo } from './types';
+import { createPacket, decodeVarint, encode } from './packetUtils';
+import { ModernServerResponse, ServerInfo, TextComponent } from './types';
 
 const protocolVersion = 757;
 
-export const buildMotd = (
-  description: Description,
-  previous: string = ''
-): string => {
-  if (description.extra?.length) {
-    previous += description.extra
-      .map((innerDesc) => buildMotd(innerDesc, ''))
-      .join('');
+export const buildMotd = (description?: TextComponent): string => {
+  if (description === undefined || description === null) {
+    return '';
   }
 
-  previous += description.text;
+  if (typeof description !== 'object') {
+    return String(description);
+  }
 
-  return previous;
+  if (Array.isArray(description)) {
+    return description.map((component) => buildMotd(component)).join('');
+  }
+
+  // a component's own text is rendered before its children
+  return (
+    (description.text ?? '') +
+    (description.extra ?? []).map((component) => buildMotd(component)).join('')
+  );
 };
 
 export class ModernQueryProtocol implements QueryProtocol {
@@ -29,7 +34,7 @@ export class ModernQueryProtocol implements QueryProtocol {
       0,
       Buffer.concat([
         Buffer.from(encode(protocolVersion)),
-        Buffer.from(encode(address.length)),
+        Buffer.from(encode(Buffer.byteLength(address))),
         Buffer.from(address),
         portBuffer,
         Buffer.from(encode(1))
@@ -57,7 +62,21 @@ export class ModernQueryProtocol implements QueryProtocol {
       };
     }
 
-    const payload = response.subarray(encodingLength(response.length) * 2 + 1);
+    // packet length, packet id, then string length, all varints
+    const length = decodeVarint(response);
+    const packetId = length && decodeVarint(response, length.bytes);
+    const stringLength =
+      packetId && decodeVarint(response, length.bytes + packetId.bytes);
+
+    if (!stringLength || packetId.value !== 0) {
+      return {
+        online: false,
+        error: new Error('Got invalid reply from Minecraft server!')
+      };
+    }
+
+    const start = length.bytes + packetId.bytes + stringLength.bytes;
+    const payload = response.subarray(start, start + stringLength.value);
 
     try {
       const result = JSON.parse(
@@ -73,10 +92,14 @@ export class ModernQueryProtocol implements QueryProtocol {
         playerInfo: result.players.sample
       };
     } catch (error) {
-      return {
-        online: false,
-        error
-      };
+      if (error instanceof Error) {
+        return {
+          online: false,
+          error
+        };
+      } else {
+        return { online: false };
+      }
     }
   }
 }

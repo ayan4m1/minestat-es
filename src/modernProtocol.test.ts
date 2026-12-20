@@ -23,6 +23,26 @@ describe('ModernQueryProtocol', () => {
     expect(packet.byteLength).toBeGreaterThan(0);
   });
 
+  it('encodes the hostname length in UTF-8 bytes', () => {
+    const host = 'm�necraft.example';
+    const packet = protocol.handshakePacket(host, port);
+    const hostBytes = Buffer.from(host);
+    // [length][id 0][protocol 757 = 2 bytes][host length]
+    const lengthOffset = 1 + 1 + 2;
+
+    expect(packet[lengthOffset]).toBe(hostBytes.byteLength);
+    expect(
+      packet.subarray(lengthOffset + 1, lengthOffset + 1 + hostBytes.length)
+    ).toEqual(hostBytes);
+  });
+
+  it('rejects a packet with an unexpected id', () => {
+    const { online, error } = protocol.parse(Buffer.from([0x02, 0x05, 0x00]));
+
+    expect(online).toBeFalsy();
+    expect(error).toBeTruthy();
+  });
+
   it('can generate a ping packet', () => {
     const packet = protocol.pingPacket();
 
@@ -55,6 +75,20 @@ describe('ModernQueryProtocol', () => {
     expect(online).toBeFalsy();
     expect(error).toBeTruthy();
   });
+
+  it('handles a non-Error thrown while parsing', () => {
+    const parseSpy = jest.spyOn(JSON, 'parse').mockImplementationOnce(() => {
+      throw 'not an error';
+    });
+
+    try {
+      const result = protocol.parse(padData(validData));
+
+      expect(result).toEqual({ online: false });
+    } finally {
+      parseSpy.mockRestore();
+    }
+  });
 });
 
 describe('buildMotd', () => {
@@ -84,6 +118,26 @@ describe('buildMotd', () => {
       text: '4'
     };
 
-    expect(buildMotd(desc)).toEqual('1234');
+    expect(buildMotd(desc)).toEqual('4321');
+  });
+
+  it('handles a plain string description', () => {
+    expect(buildMotd('A Minecraft Server')).toEqual('A Minecraft Server');
+  });
+
+  it('handles components without text and string extras', () => {
+    const desc = {
+      extra: ['Hello', { text: ' ', extra: [{ text: 'World' }] }, '!']
+    };
+
+    expect(buildMotd(desc)).toEqual('Hello World!');
+  });
+
+  it('handles an array of components', () => {
+    expect(buildMotd(['Hello', { text: ' World' }])).toEqual('Hello World');
+  });
+
+  it('handles a missing description', () => {
+    expect(buildMotd(undefined)).toEqual('');
   });
 });
