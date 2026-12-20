@@ -1,8 +1,8 @@
 {
   "compilerOptions": {
     "declaration": true,
-    "esModuleInterop": true,
-    "outDir": "./lib"
+    "outDir": "lib",
+    "rootDir": "./"
   },
   "include": ["src/**/*.ts"],
   "exclude": ["src/**/*.test.ts"]
