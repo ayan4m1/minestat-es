@@ -48,9 +48,9 @@ export const isCompletePacket = (data: Buffer): boolean => {
 };
 
 /**
- * Wrap a string payload in a status response packet (id 0).
+ * Wrap a length-prefixed payload in a status response packet (id 0).
  *
- * @param data UTF-8 string payload
+ * @param data Payload bytes, prefixed with their length as a varint
  * @returns Complete packet
  */
 export const padData = (data: Buffer): Buffer =>
