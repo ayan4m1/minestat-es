@@ -233,12 +233,9 @@ describe('minestat-es for node', () => {
 
       resolveMock.mockImplementationOnce(() => Promise.reject(expectedError));
 
-      expect.assertions(1);
-      try {
-        await fetchServerInfo({ hostname });
-      } catch (error) {
-        expect(error).toBe(expectedError);
-      }
+      await expect(fetchServerInfo({ hostname })).rejects.toThrow(
+        expectedError
+      );
     });
     it('handles no SRV records', async () => {
       const expectedError = new Error(
@@ -248,12 +245,9 @@ describe('minestat-es for node', () => {
 
       resolveMock.mockImplementationOnce(() => Promise.resolve(mockData));
 
-      expect.assertions(1);
-      try {
-        await fetchServerInfo({ hostname });
-      } catch (error) {
-        expect(error).toEqual(expectedError);
-      }
+      await expect(fetchServerInfo({ hostname })).rejects.toThrow(
+        expectedError
+      );
     });
     it('does not prepend _minecraft._tcp. to hostname if already present', async () => {
       const expectedError = new Error(
@@ -263,12 +257,9 @@ describe('minestat-es for node', () => {
 
       resolveMock.mockImplementationOnce(() => Promise.resolve(mockData));
 
-      expect.assertions(1);
-      try {
-        await fetchServerInfo({ hostname: `_minecraft._tcp.${hostname}` });
-      } catch (error) {
-        expect(error).toEqual(expectedError);
-      }
+      await expect(
+        fetchServerInfo({ hostname: `_minecraft._tcp.${hostname}` })
+      ).rejects.toThrow(expectedError);
     });
     it('selects a random SRV record if multiple are present', (done) => {
       const socket = createMockSocket();
