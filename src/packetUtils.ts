@@ -1,12 +1,8 @@
-import varint from 'varint';
-
-/* eslint-disable import-x/no-named-as-default-member */
-const {
-  decode: varintDecode,
-  encode: varintEncode,
-  encodingLength: varintEncodingLength
-} = varint;
-/* eslint-enable import-x/no-named-as-default-member */
+import {
+  decode as varintDecode,
+  encode as varintEncode,
+  encodingLength as varintEncodingLength
+} from 'varint';
 
 export const createPacket = (id: number, payload: Buffer): Buffer =>
   Buffer.concat([
@@ -33,7 +29,7 @@ export const decodeVarint = (
   try {
     const value = varintDecode(data, offset);
 
-    return { value, bytes: varintDecode.bytes };
+    return { value, bytes: varintDecode.bytes ?? 0 };
   } catch {
     return null;
   }

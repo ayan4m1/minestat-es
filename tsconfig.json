@@ -1,9 +1,10 @@
 {
   "compilerOptions": {
     "declaration": true,
+    "esModuleInterop": true,
     "outDir": "lib",
-    "rootDir": "./"
+    "rootDir": "./src",
+    "types": ["jest", "node"]
   },
-  "include": ["src/**/*.ts"],
-  "exclude": ["src/**/*.test.ts"]
+  "include": ["src/**/*.ts"]
 }

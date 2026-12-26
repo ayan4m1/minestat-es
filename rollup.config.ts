@@ -17,7 +17,9 @@ export default {
     autoExternal({
       builtins: true
     }),
-    typescript(),
+    typescript({
+      tsconfig: './tsconfig.build.json'
+    }),
     terser()
   ]
 };
