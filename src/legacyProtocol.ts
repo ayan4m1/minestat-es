@@ -1,5 +1,4 @@
-import { ServerInfo } from './types';
-import { QueryProtocol } from './protocol';
+import { ServerInfo, QueryProtocol } from './types';
 
 /**
  * These two bytes will cause the server to send a reply.

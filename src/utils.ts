@@ -1,10 +1,9 @@
 import { connect } from 'net';
 
-import { QueryProtocol } from './protocol';
 import { isCompletePacket } from './packetUtils';
 import { LegacyQueryProtocol } from './legacyProtocol';
 import { ModernQueryProtocol } from './modernProtocol';
-import { QueryProtocols, ServerInfo } from './types';
+import { QueryProtocol, QueryProtocols, ServerInfo } from './types';
 
 export const prefixWith = (base: string, prefix: string): string =>
   `${base.startsWith(prefix) ? '' : prefix}${base}`;

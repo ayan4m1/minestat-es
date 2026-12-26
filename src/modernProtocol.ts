@@ -1,6 +1,10 @@
-import { QueryProtocol } from './protocol';
 import { createPacket, decodeVarint, encode } from './packetUtils';
-import { ModernServerResponse, ServerInfo, TextComponent } from './types';
+import {
+  QueryProtocol,
+  ModernServerResponse,
+  ServerInfo,
+  TextComponent
+} from './types';
 
 const protocolVersion = 757;
 
