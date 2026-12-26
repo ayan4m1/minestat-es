@@ -179,15 +179,12 @@ describe('minestat-es for node', () => {
       expect(pingMs).toBeUndefined();
     });
     it('handles unhandled socket errors', async () => {
-      expect.assertions(1);
-      try {
-        await fetchServerInfo({
+      await expect(
+        fetchServerInfo({
           address,
           port
-        });
-      } catch (error) {
-        expect(error).not.toBeNull();
-      }
+        })
+      ).rejects.toThrow();
     });
     it('handles socket timeout', async () => {
       const socket = createMockSocket(
